@@ -2,11 +2,21 @@
 session_start();
 include('connect.php');
 
-// Redirect to login page if the user is not logged in
+/* =========================
+   SESSION SECURITY
+========================= */
+
+// Jika belum login
 if (!isset($_SESSION['username'])) {
-    header('Location: login.php');
-    exit;
+    header("Location: login.php");
+    exit();
 }
+
+// Anti session hijacking (optional best practice)
+session_regenerate_id(true);
+
+// Escape username elak XSS
+$username = htmlspecialchars($_SESSION['username']);
 ?>
 
 <!DOCTYPE html>
@@ -192,35 +202,32 @@ if (!isset($_SESSION['username'])) {
     </style>
 </head>
 <body>
-    <!-- Main Title -->
     <div class="main-title">Sistem Pengurusan Asrama</div>
 
     <div class="container">
-        <!-- ILP and JTM Logos -->
+        <!-- Logo -->
         <img src="download-removebg-preview.png" alt="ILP Logo" class="ilp-logo">
         <img src="logo-removebg-preview ak.png" alt="JTM Logo" class="jtm-logo">
 
-        <!-- Welcome and Logout Section -->
+        <!-- Header -->
         <div class="header-section">
-            <span class="welcome">Selamat datang, <?php echo $_SESSION["username"]; ?></span>
+            <span class="welcome">👋 Selamat datang, <?php echo $username; ?></span>
             <a href="logout.php" class="logout-btn">Logout</a>
         </div>
 
         <p class="long-sentence">
-            Ini adalah Sistem Pengurusan Asrama. Anda boleh melihat atau menguruskan maklumat sistem penyelia asrama di sini. 
-            Sila pastikan semua maklumat diisi dengan betul untuk memastikan kelancaran sistem.
+            Sistem ini membantu pelajar mengurus pendaftaran bilik, membuat laporan kerosakan serta menyemak maklumat asrama dengan lebih mudah dan pantas.
         </p>
 
-        <!-- Management Buttons -->
+        <!-- Buttons -->
         <div class="management-buttons">
-            <a href="daftar_asrama.php" class="btn btn-primary">Daftar Asrama</a>
-            <a href="semak_pendaftaran_bilik.php" class="btn btn-secondary">Semak Pendaftaran Bilik</a>
-            <a href="lapor_kerosakan.php" class="btn btn-primary">Laporan Kerosakan Bilik</a>
+            <a href="daftar_asrama.php" class="btn btn-primary">🏠 Daftar Asrama</a>
+            <a href="semak_pendaftaran_bilik.php" class="btn btn-secondary">📋 Semak Pendaftaran</a>
+            <a href="lapor_kerosakan.php" class="btn btn-primary">🛠 Laporan Kerosakan</a>
         </div>
 
-        <!-- Footer -->
         <footer>
-            &copy; 2024 Sistem Pengurusan Asrama. Semua Hak Cipta Terpelihara.<br>
+            &copy; 2026 Sistem Pengurusan Asrama <br>
             Institut Latihan Perindustrian Kuala Langat
         </footer>
     </div>

@@ -1,42 +1,58 @@
 <?php
 session_start();
-include('connect.php');  // Include your database connection
+include('connect.php');
 
-// Initialize error message
 $error = "";
-$success = "";
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $username = $_POST['username'];
-    $password = $_POST['password'];
-    $confirm_password = $_POST['confirm_password'];
 
-    // Check if password and confirm password match
-    if ($password != $confirm_password) {
-        $error = "Kata laluan dan pengesahan kata laluan tidak sepadan.";
-    } else {
-        // Check if the username already exists
-        $sql = "SELECT * FROM users WHERE username = ?";
+    $username = trim($_POST['username']);
+    $password = trim($_POST['password']);
+    $confirm_password = trim($_POST['confirm_password']);
+
+    if (empty($username) || empty($password) || empty($confirm_password)) {
+        $error = "Sila isi semua maklumat.";
+    }
+    elseif (!preg_match("/^[a-zA-Z0-9_]{3,20}$/", $username)) {
+        $error = "Username hanya huruf, nombor & underscore (3-20 aksara).";
+    }
+    elseif ($password !== $confirm_password) {
+        $error = "Kata laluan tidak sepadan.";
+    }
+    elseif (strlen($password) < 6) {
+        $error = "Kata laluan mesti sekurang-kurangnya 6 aksara.";
+    }
+    else {
+
+        $sql = "SELECT id FROM users WHERE username = ?";
         $stmt = $conn->prepare($sql);
         $stmt->bind_param("s", $username);
         $stmt->execute();
-        $result = $stmt->get_result();
+        $stmt->store_result();
 
-        if ($result->num_rows > 0) {
+        if ($stmt->num_rows > 0) {
             $error = "Nama pengguna sudah wujud.";
-        } else {
-            // Insert new user into the database
-            $sql = "INSERT INTO users (username, password) VALUES (?, ?)";
-            $stmt = $conn->prepare($sql); // Prepare the statement
-            $hashed_password = password_hash($password, PASSWORD_DEFAULT); // Hash the password
-            $stmt->bind_param("ss", $username, $hashed_password); // Bind the parameters
+        }
+        else {
+
+            $hashed_password = password_hash($password, PASSWORD_DEFAULT);
+            $role = "student";
+
+            $sql = "INSERT INTO users (username, password, role) VALUES (?, ?, ?)";
+            $stmt = $conn->prepare($sql);
+            $stmt->bind_param("sss", $username, $hashed_password, $role);
 
             if ($stmt->execute()) {
-                $success = "Pendaftaran berjaya. Anda kini boleh <a href='login.php'>log masuk</a>.";
+
+                // Redirect to login after successful registration
+                header("Location: login.php?registered=1");
+                exit();
             } else {
-                $error = "Pendaftaran gagal. Sila cuba lagi.";
+                $error = "Pendaftaran gagal.";
             }
         }
+
+        $stmt->close();
     }
 }
 ?>
@@ -71,6 +87,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             max-width: 450px;
             box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
             backdrop-filter: blur(10px); /* Adds depth */
+            animation: slideUp 0.6s ease;
+        }
+
+        @keyframes slideUp {
+            from { opacity:0; transform: translateY(40px);}
+            to { opacity:1; transform: translateY(0);}
         }
 
         .form-title {
@@ -172,6 +194,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
     </style>
 </head>
+
+<script>
+function togglePassword(id){
+  let x=document.getElementById(id);
+  x.type=x.type==="password"?"text":"password";
+}
+</script>
 
 <body>
     <div class="form-container">
